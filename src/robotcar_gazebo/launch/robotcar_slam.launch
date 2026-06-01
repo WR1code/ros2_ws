@@ -1,0 +1,31 @@
+<launch>
+  <arg name="x_pos" default="1.7"/>
+  <arg name="y_pos" default="1.7"/>
+  <arg name="z_pos" default="0.001"/>
+  <arg name="yaw_pos" default="3.14159"/>
+  <arg name="use_sim_time" default="true"/>
+  <arg name="bridge_robot_topics" default="true"/>
+  <arg name="start_teleop" default="true"/>
+  <arg name="start_slam" default="true"/>
+  <arg name="slam_params_file" default="$(find-pkg-share robotcar_navigation)/config/slam_toolbox_params.yaml"/>
+  <arg name="use_rviz" default="true"/>
+  <arg name="rviz_config" default="$(dirname)/../rviz/slam.rviz"/>
+  <arg
+    name="world_file"
+    default="$(dirname)/../worlds/map_world.world"/>
+
+  <include file="$(dirname)/robotcar_slam.launch.py">
+    <arg name="x_pos" value="$(var x_pos)"/>
+    <arg name="y_pos" value="$(var y_pos)"/>
+    <arg name="z_pos" value="$(var z_pos)"/>
+    <arg name="yaw_pos" value="$(var yaw_pos)"/>
+    <arg name="use_sim_time" value="$(var use_sim_time)"/>
+    <arg name="bridge_robot_topics" value="$(var bridge_robot_topics)"/>
+    <arg name="start_teleop" value="$(var start_teleop)"/>
+    <arg name="start_slam" value="$(var start_slam)"/>
+    <arg name="slam_params_file" value="$(var slam_params_file)"/>
+    <arg name="use_rviz" value="$(var use_rviz)"/>
+    <arg name="rviz_config" value="$(var rviz_config)"/>
+    <arg name="world_file" value="$(var world_file)"/>
+  </include>
+</launch>

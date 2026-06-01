@@ -1,0 +1,308 @@
+<?xml version="1.0"?>
+<robot name="robotcar" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ==================== 基本参数 ==================== -->
+
+
+  <xacro:property name="bbox_length" default="0.320"/>
+  <xacro:property name="bbox_width"  default="0.270"/>
+  <xacro:property name="bbox_height" default="0.180"/>
+  <xacro:property name="ground_clearance" default="0.018"/>
+
+  <xacro:property name="wheel_diameter" default="0.075"/>
+  <xacro:property name="wheel_width" default="0.032"/>
+  <xacro:property name="wheel_body_clearance" default="0.001"/>
+  <xacro:property name="front_wheel_clearance" default="0.025"/>
+  <xacro:property name="rear_wheel_clearance" default="0"/>
+
+  <xacro:property name="lidar_cyl_height" default="0.04"/>
+  <xacro:property name="lidar_diameter" default="0.035"/>
+  <xacro:property name="lidar_top_clearance" default="0.002"/>
+
+  <xacro:property name="camera_length" default="0.025"/>
+  <xacro:property name="camera_width" default="0.09"/>
+  <xacro:property name="camera_depth" default="0.025"/>
+  <xacro:property name="camera_offset_from_front" default="0.008"/>
+
+  <xacro:property name="car_mass" default="5.0"/>
+  <xacro:property name="wheel_mass" default="0.25"/>
+  <xacro:property name="camera_mass" default="0.001"/>
+  <xacro:property name="lidar_mass" default="0.001"/>
+
+  <!-- ==================== 派生参数（几何计算） ==================== -->
+  <xacro:property name="wheel_radius" value="${wheel_diameter/2.0}"/>
+  <xacro:property name="lidar_cyl_radius" value="${lidar_diameter/2.0}"/>
+
+  <!-- 雷达中心高度（相对于地面） -->
+  <xacro:property name="lidar_height" value="${bbox_height - lidar_top_clearance - lidar_cyl_height/2.0}"/>
+
+  <!-- 车体尺寸 -->
+  <xacro:property name="body_length" value="${bbox_length - camera_offset_from_front - camera_length}"/>
+  <xacro:property name="body_width"  value="${bbox_width - 2*wheel_width - 2*wheel_body_clearance}"/>
+  <xacro:property name="body_height" value="${lidar_height - lidar_cyl_height/2.0 - ground_clearance}"/>
+
+  <!-- 车轮间距与轴距 -->
+  <xacro:property name="wheel_separation" value="${body_width + wheel_width + 2*wheel_body_clearance}"/>
+  <xacro:property name="half_bbox_length" value="${bbox_length/2.0}"/>
+  <xacro:property name="front_axle_x" value="${half_bbox_length - wheel_radius - front_wheel_clearance}"/>
+  <xacro:property name="rear_axle_x" value="${-half_bbox_length + wheel_radius - rear_wheel_clearance}"/>
+  <xacro:property name="left_wheel_y" value="${body_width/2.0 + wheel_width/2.0 + wheel_body_clearance}"/>
+  <xacro:property name="right_wheel_y" value="${-left_wheel_y}"/>
+
+  <!-- 旋转中心偏移（使 base_link 原点位于前后轮轴中点） -->
+  <xacro:property name="rotation_center_x" value="${(front_axle_x + rear_axle_x)/2.0}"/>
+  <xacro:property name="x_shift" value="${-rotation_center_x}"/>
+
+  <!-- 传感器安装高度 -->
+  <xacro:property name="camera_height" value="${camera_depth/2.0 + 0.084}"/>
+  <xacro:property name="lidar_offset_from_front" value="${lidar_diameter/2 + 0.064}"/>
+
+  <!-- 质量分配 -->
+  <xacro:property name="body_mass" value="${car_mass - wheel_mass*4 - camera_mass - lidar_mass}"/>
+
+  <!-- ==================== 惯量计算宏 ==================== -->
+  <xacro:macro name="box_inertia" params="mass x y z">
+    <inertia ixx="${mass*(y*y + z*z)/12.0}" ixy="0.0" ixz="0.0" 
+             iyy="${mass*(x*x + z*z)/12.0}" iyz="0.0" 
+             izz="${mass*(x*x + y*y)/12.0}"/>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_inertia_y" params="mass r l">
+    <inertia ixx="${mass*(3*r*r + l*l)/12.0}" ixy="0.0" ixz="0.0"
+             iyy="${mass*r*r/2.0}" iyz="0.0"
+             izz="${mass*(3*r*r + l*l)/12.0}"/>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_inertia_z" params="mass r h">
+    <inertia ixx="${mass*(3*r*r + h*h)/12.0}" ixy="0.0" ixz="0.0"
+             iyy="${mass*(3*r*r + h*h)/12.0}" iyz="0.0"
+             izz="${mass*r*r/2.0}"/>
+  </xacro:macro>
+
+  <!-- ==================== 链接与关节 ==================== -->
+  <!-- 虚拟根链接（消除 KDL 警告） -->
+  <link name="base_footprint"/>
+
+  <!-- 车体主链接 -->
+  <link name="base_link">
+    <inertial>
+      <mass value="${body_mass}"/>
+      <origin xyz="0 0 ${ground_clearance + body_height/2.0}"/>
+      <xacro:box_inertia mass="${body_mass}" x="${body_length}" y="${body_width}" z="${body_height}"/>
+    </inertial>
+    <visual>
+      <origin xyz="${-(camera_offset_from_front + camera_length) / 2.0 + x_shift} 0 ${ground_clearance + body_height/2.0}" rpy="0 0 0"/>
+      <geometry>
+        <box size="${body_length} ${body_width} ${body_height}"/>
+      </geometry>
+      <material name="Grey">
+        <color rgba="0.6 0.6 0.6 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="${-(camera_offset_from_front + camera_length) / 2.0 + x_shift} 0 ${ground_clearance + body_height/2.0}" rpy="0 0 0"/>
+      <geometry>
+        <box size="${body_length} ${body_width} ${body_height}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- 固定关节：连接虚拟根和车体 -->
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+  </joint>
+
+  <!-- 车轮宏 -->
+  <xacro:macro name="drive_wheel" params="name x y">
+    <link name="${name}">
+      <inertial>
+        <mass value="${wheel_mass}"/>
+        <xacro:cylinder_inertia_y mass="${wheel_mass}" r="${wheel_radius}" l="${wheel_width}"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="${pi/2.0} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+        <material name="Black">
+          <color rgba="0.1 0.1 0.1 1.0"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi/2.0} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <gazebo reference="${name}">
+      <collision>
+        <surface>
+          <friction>
+            <ode>
+              <mu>1.0</mu>
+              <mu2>1.0</mu2>
+              <slip1>0.05</slip1>
+              <slip2>0.05</slip2>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+    </gazebo>
+
+    <joint name="${name}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}"/>
+      <origin xyz="${x + x_shift} ${y} ${wheel_radius}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.3" friction="0.0"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- 实例化四个驱动轮 -->
+  <xacro:drive_wheel name="wheel_fl" x="${front_axle_x}" y="${left_wheel_y}"/>
+  <xacro:drive_wheel name="wheel_fr" x="${front_axle_x}" y="${right_wheel_y}"/>
+  <xacro:drive_wheel name="wheel_rl" x="${rear_axle_x}" y="${left_wheel_y}"/>
+  <xacro:drive_wheel name="wheel_rr" x="${rear_axle_x}" y="${right_wheel_y}"/>
+
+  <!-- 相机 -->
+  <link name="camera_link">
+    <inertial>
+      <mass value="${camera_mass}"/>
+      <xacro:box_inertia mass="${camera_mass}" x="${camera_length}" y="${camera_width}" z="${camera_depth}"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="${camera_length} ${camera_width} ${camera_depth}"/>
+      </geometry>
+      <material name="Blue">
+        <color rgba="0.2 0.4 0.8 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <origin xyz="${half_bbox_length - camera_offset_from_front - camera_length/2.0 + x_shift} 0 ${camera_height}" rpy="0 0 0"/>
+    <child link="camera_link"/>
+  </joint>
+
+  <!-- 激光雷达 -->
+  <link name="lidar_link">
+    <inertial>
+      <mass value="${lidar_mass}"/>
+      <xacro:cylinder_inertia_z mass="${lidar_mass}" r="${lidar_cyl_radius}" h="${lidar_cyl_height}"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <cylinder radius="${lidar_cyl_radius}" length="${lidar_cyl_height}"/>
+      </geometry>
+      <material name="Red">
+        <color rgba="0.8 0.2 0.2 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link"/>
+    <origin xyz="${half_bbox_length - lidar_offset_from_front + x_shift} 0 ${lidar_height}" rpy="0 0 0"/>
+    <child link="lidar_link"/>
+  </joint>
+
+  <!-- ==================== Gazebo Sim / ROS 2 Jazzy 插件 ==================== -->
+  <gazebo reference="base_link">
+    <material>Gazebo/Grey</material>
+  </gazebo>
+
+  <!-- 激光雷达传感器 -->
+  <gazebo reference="lidar_link">
+    <sensor type="gpu_lidar" name="lidar_sensor">
+      <always_on>true</always_on>
+      <update_rate>10</update_rate>
+      <visualize>false</visualize>
+      <topic>/scan</topic>
+      <gz_frame_id>lidar_link</gz_frame_id>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>720</samples>
+            <resolution>1</resolution>
+            <min_angle>${-pi}</min_angle>
+            <max_angle>${pi}</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>0.06</min>
+          <max>10.0</max>
+          <resolution>0.01</resolution>
+        </range>
+      </ray>
+    </sensor>
+  </gazebo>
+
+  <!-- RGB 相机传感器 -->
+  <gazebo reference="camera_link">
+    <sensor type="camera" name="rgb_camera">
+      <always_on>true</always_on>
+      <update_rate>15</update_rate>
+      <visualize>false</visualize>
+      <topic>/camera/rgb/image_raw</topic>
+      <gz_frame_id>camera_link</gz_frame_id>
+      <camera>
+        <camera_info_topic>/camera/rgb/camera_info</camera_info_topic>
+        <horizontal_fov>2.094</horizontal_fov>
+        <image>
+          <width>1280</width>
+          <height>1024</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>0.001</near>
+          <far>8.0</far>
+        </clip>
+      </camera>
+    </sensor>
+  </gazebo>
+
+  <!-- 四轮差速驱动与关节状态发布插件 -->
+  <gazebo>
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>/joint_states</topic>
+      <joint_name>wheel_fl_joint</joint_name>
+      <joint_name>wheel_fr_joint</joint_name>
+      <joint_name>wheel_rl_joint</joint_name>
+      <joint_name>wheel_rr_joint</joint_name>
+    </plugin>
+
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>wheel_fl_joint</left_joint>
+      <left_joint>wheel_rl_joint</left_joint>
+      <right_joint>wheel_fr_joint</right_joint>
+      <right_joint>wheel_rr_joint</right_joint>
+      <wheel_separation>${wheel_separation}</wheel_separation>
+      <wheel_radius>${wheel_radius}</wheel_radius>
+      <max_linear_acceleration>2.0</max_linear_acceleration>
+      <max_angular_acceleration>3.0</max_angular_acceleration>
+      <topic>/cmd_vel</topic>
+      <!-- DiffDrive 继续负责驱动车轮，但它的轮式积分 odom 在四轮滑移转向时
+           会和 Gazebo 真实姿态产生明显角度误差；SLAM/RViz 使用下面
+           OdometryPublisher 的真值 /odom 和 /tf。 -->
+      <odom_topic>/wheel_odom</odom_topic>
+      <tf_topic>/wheel_tf</tf_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_footprint</child_frame_id>
+      <odom_publish_frequency>30</odom_publish_frequency>
+    </plugin>
+
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <odom_frame>odom</odom_frame>
+      <robot_base_frame>base_footprint</robot_base_frame>
+      <child_frame_id>base_footprint</child_frame_id>
+      <odom_topic>/odom</odom_topic>
+      <tf_topic>/tf</tf_topic>
+      <dimensions>2</dimensions>
+      <odom_publish_frequency>30</odom_publish_frequency>
+    </plugin>
+  </gazebo>
+
+</robot>

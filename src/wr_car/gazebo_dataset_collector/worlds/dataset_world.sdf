@@ -1,0 +1,86 @@
+<?xml version="1.0" ?>
+<!-- SDF 仿真描述文件，版本升级为 1.8，适用于 ROS 2 Jazzy (Gazebo Harmonic) -->
+<sdf version="1.8">
+  <!-- 定义仿真世界，名称为 default -->
+  <world name="default">
+
+    <!-- ========================================================== -->
+    <!-- Gazebo Harmonic 必需的系统插件 (ROS 2 Jazzy 默认使用新版 Gazebo) -->
+    <!-- ========================================================== -->
+    
+    <!-- 物理引擎插件：接管底层的物理计算 -->
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    
+    <!-- 用户指令插件：允许在运行中通过命令行或 GUI 生成、移动、删除模型 -->
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    
+    <!-- 场景广播插件：将服务端的仿真状态同步渲染到 GUI 客户端 -->
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <!-- ========================================================== -->
+    <!-- 原有环境配置 -->
+    <!-- ========================================================== -->
+
+    <!-- 场景视觉配置：环境光照、阴影等显示效果 -->
+    <scene>
+      <!-- 环境光颜色：RGB+透明度，值越高环境越亮 -->
+      <ambient>0.8 0.8 0.8 1.0</ambient>
+      <!-- 关闭阴影渲染，提升仿真运行速度 -->
+      <shadows>false</shadows>
+    </scene>
+
+    <!-- 平行光光源：模拟太阳光，为整个场景提供照明 -->
+    <light type="directional" name="sun">
+      <!-- 关闭光源阴影投射 -->
+      <cast_shadows>false</cast_shadows>
+      <!-- 光源位置：高度 10 米，无旋转 -->
+      <pose>0 0 10 0 0 0</pose>
+      <!-- 漫反射颜色：模拟物体表面反射的光线 -->
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <!-- 镜面反射颜色：模拟高光反射效果 -->
+      <specular>0.2 0.2 0.2 1</specular>
+      <!-- 光照衰减参数：控制光线随距离减弱的程度 -->
+      <attenuation>
+        <range>1000</range>    <!-- 光照有效范围 -->
+        <constant>0.9</constant>  <!-- 恒定衰减系数 -->
+        <linear>0.01</linear>     <!-- 线性衰减系数 -->
+        <quadratic>0.001</quadratic> <!-- 二次衰减系数 -->
+      </attenuation>
+      <!-- 光照方向：垂直向下照射 -->
+      <direction>0 0 -1</direction>
+    </light>
+
+    <!-- 导入基础场地模型：地图竞技场 -->
+    <include>
+      <uri>model://map_arena</uri>
+      <!-- 模型初始位姿：无偏移、无旋转 -->
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
+    <!-- 车牌指示牌 (cp)：放置在右侧停车区，绕 Z 轴旋转 -90 度 -->
+    <include>
+      <uri>model://cp</uri>
+      <pose>0 0 0 0 0 -1.5708</pose>
+    </include>
+
+    <!-- 物理引擎配置：控制仿真精度与速度 -->
+    <!-- 注意：新版 Gazebo 默认使用 DART 引擎，type 属性通常设为 ignored，由上方的 physics 插件接管 -->
+    <physics name="1ms" type="ignored">
+      <!-- 最大仿真步长：越小精度越高，计算越慢 -->
+      <max_step_size>0.001</max_step_size>
+      <!-- 实时更新频率：1000Hz 与步长匹配，保证 1:1 实时仿真 -->
+      <real_time_update_rate>1000</real_time_update_rate>
+      <!-- 实时因子：1.0 表示与现实时间同步 -->
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+  </world>
+</sdf>

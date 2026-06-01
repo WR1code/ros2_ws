@@ -1,0 +1,30 @@
+<launch>
+  <arg name="use_sim_time" default="true"/>
+  <arg name="autostart" default="true"/>
+  <arg name="use_rviz" default="true"/>
+  <arg name="use_rosbridge" default="false"/>
+  <arg name="x_pos" default="1.7"/>
+  <arg name="y_pos" default="1.7"/>
+  <arg name="z_pos" default="0.001"/>
+  <arg name="yaw_pos" default="3.14159"/>
+  <arg name="world_file" default="$(find-pkg-share robotcar_gazebo)/worlds/map_world.world"/>
+  <arg name="map" default="$(find-pkg-share robotcar_navigation)/maps/map.yaml"/>
+  <arg name="params_file" default="$(find-pkg-share robotcar_navigation)/config/nav2_params.yaml"/>
+  <arg name="rviz_config" default="$(find-pkg-share robotcar_navigation)/rviz/nav.rviz"/>
+  <arg name="waypoints_file" default="$(find-pkg-share robotcar_navigation)/config/waypoints.xml"/>
+  <include file="$(find-pkg-share robotcar_navigation)/launch/go.launch.py">
+    <arg name="use_sim_time" value="$(var use_sim_time)"/>
+    <arg name="autostart" value="$(var autostart)"/>
+    <arg name="use_rviz" value="$(var use_rviz)"/>
+    <arg name="use_rosbridge" value="$(var use_rosbridge)"/>
+    <arg name="x_pos" value="$(var x_pos)"/>
+    <arg name="y_pos" value="$(var y_pos)"/>
+    <arg name="z_pos" value="$(var z_pos)"/>
+    <arg name="yaw_pos" value="$(var yaw_pos)"/>
+    <arg name="world_file" value="$(var world_file)"/>
+    <arg name="map" value="$(var map)"/>
+    <arg name="params_file" value="$(var params_file)"/>
+    <arg name="rviz_config" value="$(var rviz_config)"/>
+    <arg name="waypoints_file" value="$(var waypoints_file)"/>
+  </include>
+</launch>

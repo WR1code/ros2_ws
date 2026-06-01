@@ -1,0 +1,45 @@
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <model name="my_cube">
+    <!-- 设置模型在空间中的位置 -->
+    <pose>0 0 0.5 0 0 0</pose>
+    
+    <link name="cube_link">
+      <!-- 惯性属性：对于物理模拟非常重要 -->
+      <inertial>
+        <mass>1.0</mass>
+        <inertia>
+          <ixx>0.1666</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>0.1666</iyy>
+          <iyz>0</iyz>
+          <izz>0.1666</izz>
+        </inertia>
+      </inertial>
+
+      <!-- 碰撞属性：用于物理碰撞检测 -->
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </collision>
+
+      <!-- 视觉属性：用于在渲染窗口中显示 -->
+      <visual name="visual">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.2 0.4 0.8 1</ambient>
+          <diffuse>0.2 0.4 0.8 1</diffuse>
+          <specular>0.1 0.1 0.1 1</specular>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>

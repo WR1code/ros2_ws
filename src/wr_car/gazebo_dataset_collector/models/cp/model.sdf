@@ -1,0 +1,29 @@
+<?xml version="1.0" ?>
+<sdf version="1.9">
+  <model name="cp">
+    <!-- 设置为 true 意味着模型固定在世界上，不会受重力掉落或被撞飞 -->
+    <static>true</static>
+    <link name="link">
+      
+      <!-- 视觉属性：人眼和相机看到的样子 -->
+      <visual name="visual">
+        <geometry>
+          <mesh>
+            <uri>model://cp/meshes/cp.glb</uri>
+          </mesh>
+        </geometry>
+      </visual>
+
+      <!-- 碰撞属性：物理引擎计算碰撞的依据 -->
+      <!-- 如果你的 glb 模型极其复杂，建议这里用一个简单的 box/cylinder 替代 mesh 以降低 CPU 负载 -->
+      <collision name="collision">
+        <geometry>
+          <mesh>
+            <uri>model://cp/meshes/cp.glb</uri>
+          </mesh>
+        </geometry>
+      </collision>
+
+    </link>
+  </model>
+</sdf>

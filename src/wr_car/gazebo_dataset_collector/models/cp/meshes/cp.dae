@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 
+  【整体说明】
+  这是一个 COLLADA 格式的 3D 模型文件（通常后缀为 .dae）。
+  它的本质就是一个 XML 文本文件，记录了 3D 模型的形状、颜色、贴图和位置。
+  你可以把它想象成一份“乐高积木拼装说明书”，ROS 2 或 Gazebo 就是根据这份说明书把模型画出来的。
+-->
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  
+  <!-- ========================================== -->
+  <!-- 1. 资产信息区 (Asset)：记录模型的“基本档案” -->
+  <!-- ========================================== -->
+  <asset>
+    <contributor>
+      <!-- 记录是谁、用什么软件导出的这个模型 -->
+      <author>Blender User</author>
+      <authoring_tool>Blender 4.5.2 LTS commit date:2025-08-19, commit time:15:00, hash:ab25eae04993</authoring_tool>
+    </contributor>
+    <created>2025-09-03T16:07:43</created>
+    <modified>2025-09-03T16:07:43</modified>
+    
+    <!-- 【极其重要】物理单位：meter="1" 表示模型里的数字 1 代表 1米。ROS 和 Gazebo 都严格遵循米制。 -->
+    <unit name="meter" meter="1"/>
+    
+    <!-- 【极其重要】向上坐标轴：Z_UP 表示 Z 轴朝上。这和 ROS (机器人操作系统) 的标准坐标系完美匹配！ -->
+    <up_axis>Z_UP</up_axis>
+  </asset>
+
+  <!-- ========================================== -->
+  <!-- 2. 视觉效果库 (Effects)：定义模型的“材质配方” -->
+  <!-- 就像是调色板，定义了光照上去后，表面是反光、粗糙、还是有图片的。 -->
+  <!-- ========================================== -->
+  <library_effects>
+    <!-- 第一种配方：纯色材质 (Material-effect) -->
+    <effect id="Material-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert> <!-- Lambert 是一种基础的光照计算方法，看起来比较哑光 -->
+            <emission>
+              <color sid="emission">0 0 0 1</color> <!-- 自发光：0 0 0 代表不发光 -->
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color> <!-- 漫反射颜色：这就是模型的底色，这里是浅灰色 (RGB都是0.8) -->
+            </diffuse>
+            <index_of_refraction>
+              <float sid="ior">1.45</float> <!-- 折射率（对普通固体影响不大） -->
+            </index_of_refraction>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+
+    <!-- 第二种配方：贴图材质 (Material_Tex-effect) -->
+    <effect id="Material_Tex-effect">
+      <profile_COMMON>
+        <!-- 准备一张 2D 图片作为皮肤 -->
+        <newparam sid="cp_png-surface">
+          <surface type="2D">
+            <init_from>cp_png</init_from>
+          </surface>
+        </newparam>
+        <!-- 设置图片的采样器（告诉电脑怎么读取这张图） -->
+        <newparam sid="cp_png-sampler">
+          <sampler2D>
+            <source>cp_png-surface</source>
+          </sampler2D>
+        </newparam>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <!-- 这里的颜色被替换成了 texture（纹理），意味着这部分的颜色由图片决定 -->
+              <texture texture="cp_png-sampler" texcoord="UVMap"/>
+            </diffuse>
+            <index_of_refraction>
+              <float sid="ior">1</float>
+            </index_of_refraction>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+
+  <!-- ========================================== -->
+  <!-- 3. 图像库 (Images)：模型用到的外部图片文件 -->
+  <!-- ========================================== -->
+  <library_images>
+    <image id="cp_png" name="cp_png">
+      <!-- 【注意】这里写着 cp.png。意味着你需要把 cp.png 这张图片和这个 .dae 文件放在同一个文件夹下，否则模型会显示黑白或报错！ -->
+      <init_from>cp.png</init_from>
+    </image>
+  </library_images>
+
+  <!-- ========================================== -->
+  <!-- 4. 材质库 (Materials)：给配方起个名字，方便后面调用 -->
+  <!-- ========================================== -->
+  <library_materials>
+    <material id="Material-material" name="Material">
+      <instance_effect url="#Material-effect"/> <!-- 链接到上面的第一种配方 -->
+    </material>
+    <material id="Material_Tex-material" name="Material_Tex">
+      <instance_effect url="#Material_Tex-effect"/> <!-- 链接到上面的第二种配方 -->
+    </material>
+  </library_materials>
+
+  <!-- ========================================== -->
+  <!-- 5. 几何体库 (Geometries)：模型的“骨架和皮肉” -->
+  <!-- 这是文件最庞大的部分，全是一堆数字，记录了 3D 模型的顶点位置。 -->
+  <!-- ========================================== -->
+  <library_geometries>
+    <geometry id="Cube-mesh" name="Cube">
+      <mesh>
+        <!-- ① 顶点位置 (Positions)：立方体的 8 个角在 3D 空间中的 XYZ 坐标 -->
+        <source id="Cube-mesh-positions">
+          <float_array id="Cube-mesh-positions-array" count="24">1 1 1 1 1 -1 1 -1 1 1 -1 -1 -1 1 1 -1 1 -1 -1 -1 1 -1 -1 -1</float_array>
+          <technique_common>
+            <accessor source="#Cube-mesh-positions-array" count="8" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+
+        <!-- ② 法线方向 (Normals)：告诉电脑光照过来时，面的朝向是哪边（决定了哪里亮哪里暗） -->
+        <source id="Cube-mesh-normals">
+          <float_array id="Cube-mesh-normals-array" count="36">0 0 1 0 -1 0 -1 0 0 0 0 -1 1 0 0 0 1 0 0 0 1 0 -1 0 -1 0 0 0 0 -1 1 0 0 0 1 0</float_array>
+          ...省略部分细节解析配置...
+          <technique_common>
+            <accessor source="#Cube-mesh-normals-array" count="12" stride="3">
+              <param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+
+        <!-- ③ UV 映射 (Map)：也就是“包装纸剪裁图”。告诉电脑怎么把 2D 图片平铺折叠到 3D 盒子上 -->
+        <source id="Cube-mesh-map-0">
+          <float_array id="Cube-mesh-map-0-array" count="72">0.875 0.5 0.625 ...（后面是一大串 0~1 之间的坐标数字）...</float_array>
+          <technique_common>
+            <accessor source="#Cube-mesh-map-0-array" count="36" stride="2">
+              <param name="S" type="float"/><param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+
+        <vertices id="Cube-mesh-vertices">
+          <input semantic="POSITION" source="#Cube-mesh-positions"/>
+        </vertices>
+
+        <!-- ④ 绘制三角形 (Triangles)：3D 世界里的面都是由三角形拼成的 -->
+        <!-- 下面这 10 个三角形，穿上了名为 "Material" 的衣服（纯色） -->
+        <triangles material="Material-material" count="10">
+          <input semantic="VERTEX" source="#Cube-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#Cube-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#Cube-mesh-map-0" offset="2" set="0"/>
+          <p>4 0 0 2 0 1 0 0 2 6 2 6 5 2 7 7 2 8 1 3 9 7 3 10 5 3 11 0 4 12 3 4 13 1 4 14 4 5 15 1 5 16 5 5 17 4 6 18 6 6 19 2 6 20 6 8 24 4 8 25 5 8 26 1 9 27 3 9 28 7 9 29 0 10 30 2 10 31 3 10 32 4 11 33 0 11 34 1 11 35</p> <!-- 这些数字是顶点的连线顺序 -->
+        </triangles>
+
+        <!-- 下面这 2 个三角形（正好拼成一个正方形面），穿上了名为 "Material_Tex" 的衣服（带 cp.png 贴图的） -->
+        <triangles material="Material_Tex-material" count="2">
+          <input semantic="VERTEX" source="#Cube-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#Cube-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#Cube-mesh-map-0" offset="2" set="0"/>
+          <p>2 1 3 7 1 4 3 1 5 2 7 21 6 7 22 7 7 23</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+
+  <!-- ========================================== -->
+  <!-- 6. 场景图 (Visual Scenes)：模型的“舞台布置” -->
+  <!-- 决定了上面的几何体放到世界的什么位置，有多大。 -->
+  <!-- ========================================== -->
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="Cube" name="Cube" type="NODE">
+        <!-- 【极其重要】变换矩阵 (Matrix)：控制物体的位置、旋转和缩放 -->
+        <!-- 你在 Blender 里把物体压扁、拉长，它的缩放比例就记在这里。 -->
+        <!-- 对角线上的数字代表缩放：X轴缩小到了原来的 0.35倍，Y轴缩小到了 0.02倍，Z轴缩小到了 0.25倍，最后面的 0 0 0.25 是位置偏移。 -->
+        <matrix sid="transform">0.35 0 0 0   0 0.02 0 0   0 0 0.25 0.25   0 0 0 1</matrix>
+        
+        <!-- 把舞台上的这个节点，绑定到前面造好的那个叫做 "Cube" 的几何体上 -->
+        <instance_geometry url="#Cube-mesh" name="Cube">
+          <bind_material>
+            <technique_common>
+              <!-- 告诉它：你身上的衣服标签，对应着前面定义的哪套具体材质 -->
+              <instance_material symbol="Material-material" target="#Material-material">
+                <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+              <instance_material symbol="Material_Tex-material" target="#Material_Tex-material">
+                <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+
+  <!-- ========================================== -->
+  <!-- 7. 场景入口 (Scene)：导演喊“Action!”的地方 -->
+  <!-- 告诉加载软件（如 Gazebo），启动时请直接加载名为 "Scene" 的这个舞台布置。 -->
+  <!-- ========================================== -->
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>

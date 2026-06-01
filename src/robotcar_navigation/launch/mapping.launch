@@ -1,0 +1,14 @@
+<launch>
+  <arg name="use_sim_time" default="true"/>
+  <arg name="autostart" default="true"/>
+  <arg name="use_rviz" default="true"/>
+  <arg name="params_file" default="$(find-pkg-share robotcar_navigation)/config/slam_toolbox_params.yaml"/>
+  <arg name="rviz_config" default="$(find-pkg-share robotcar_navigation)/rviz/mapping.rviz"/>
+  <include file="$(find-pkg-share robotcar_navigation)/launch/mapping.launch.py">
+    <arg name="use_sim_time" value="$(var use_sim_time)"/>
+    <arg name="autostart" value="$(var autostart)"/>
+    <arg name="use_rviz" value="$(var use_rviz)"/>
+    <arg name="params_file" value="$(var params_file)"/>
+    <arg name="rviz_config" value="$(var rviz_config)"/>
+  </include>
+</launch>

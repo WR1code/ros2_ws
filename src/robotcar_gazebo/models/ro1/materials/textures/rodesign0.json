@@ -1,0 +1,155 @@
+{
+  "version": "4.0.0-beta.3",
+  "flags": {},
+  "shapes": [
+    {
+      "label": "person",
+      "score": 0.9230687618255615,
+      "points": [
+        [
+          403.94573974609375,
+          57.850921630859375
+        ],
+        [
+          761.5839233398438,
+          57.850921630859375
+        ],
+        [
+          761.5839233398438,
+          886.1217041015625
+        ],
+        [
+          403.94573974609375,
+          886.1217041015625
+        ]
+      ],
+      "group_id": 1,
+      "description": null,
+      "difficult": false,
+      "shape_type": "rectangle",
+      "flags": {},
+      "attributes": {},
+      "kie_linking": []
+    },
+    {
+      "label": "person",
+      "score": 0.8960135579109192,
+      "points": [
+        [
+          54.554534912109375,
+          54.50286865234375
+        ],
+        [
+          286.2119140625,
+          54.50286865234375
+        ],
+        [
+          286.2119140625,
+          866.9786376953125
+        ],
+        [
+          54.554534912109375,
+          866.9786376953125
+        ]
+      ],
+      "group_id": 2,
+      "description": null,
+      "difficult": false,
+      "shape_type": "rectangle",
+      "flags": {},
+      "attributes": {},
+      "kie_linking": []
+    },
+    {
+      "label": "person",
+      "score": 0.8901910185813904,
+      "points": [
+        [
+          1707.7291259765625,
+          67.88296508789062
+        ],
+        [
+          1971.7767333984375,
+          67.88296508789062
+        ],
+        [
+          1971.7767333984375,
+          889.91015625
+        ],
+        [
+          1707.7291259765625,
+          889.91015625
+        ]
+      ],
+      "group_id": 3,
+      "description": null,
+      "difficult": false,
+      "shape_type": "rectangle",
+      "flags": {},
+      "attributes": {},
+      "kie_linking": []
+    },
+    {
+      "label": "person",
+      "score": 0.8799724578857422,
+      "points": [
+        [
+          844.58544921875,
+          77.28289794921875
+        ],
+        [
+          1110.507568359375,
+          77.28289794921875
+        ],
+        [
+          1110.507568359375,
+          893.4229125976562
+        ],
+        [
+          844.58544921875,
+          893.4229125976562
+        ]
+      ],
+      "group_id": 4,
+      "description": null,
+      "difficult": false,
+      "shape_type": "rectangle",
+      "flags": {},
+      "attributes": {},
+      "kie_linking": []
+    },
+    {
+      "label": "person",
+      "score": 0.8558372259140015,
+      "points": [
+        [
+          1304.7261962890625,
+          121.64730834960938
+        ],
+        [
+          1562.9530029296875,
+          121.64730834960938
+        ],
+        [
+          1562.9530029296875,
+          867.68115234375
+        ],
+        [
+          1304.7261962890625,
+          867.68115234375
+        ]
+      ],
+      "group_id": 5,
+      "description": null,
+      "difficult": false,
+      "shape_type": "rectangle",
+      "flags": {},
+      "attributes": {},
+      "kie_linking": []
+    }
+  ],
+  "imagePath": "rodesign0.png",
+  "imageData": null,
+  "imageHeight": 1000,
+  "imageWidth": 2000
+}

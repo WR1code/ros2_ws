@@ -1,0 +1,175 @@
+<?xml version="1.0"?>
+<!-- 指定 SDF (Simulation Description Format) 的版本。1.9 是新版 Gazebo (Harmonic 等) 推荐的版本 -->
+<sdf version="1.9">
+  <!-- 定义一个名为 map_arena 的模型 -->
+  <model name="map_arena">
+    <!-- static 设为 true 意味着这个模型是静止的，不受重力掉落或物理碰撞被撞飞的影响，类似于“固定在世界坐标系上” -->
+    <static>true</static>
+    
+    <!-- ========================================== -->
+    <!-- 1. 地面 (Ground) 的定义                      -->
+    <!-- 尺寸为 4.2m x 4.2m，带 PBR 贴图             -->
+    <!-- ========================================== -->
+    <link name="ground">
+      <!-- pose: x y z roll pitch yaw (单位：米和弧度)。全 0 表示地面的中心与世界原点重合 -->
+      <pose>0 0 0 0 0 0</pose>
+      
+      <!-- collision（碰撞属性）：决定了机器人在仿真中能“摸到”和“踩到”的物理边界 -->
+      <collision name="ground_collision">
+        <geometry>
+          <plane>
+            <!-- 法线朝向 Z 轴正方向 (0 0 1)，意味着这是一个水平面 -->
+            <normal>0 0 1</normal>
+            <size>4.2 4.2</size>
+          </plane>
+        </geometry>
+        <!-- surface（表面属性）：定义物理接触时的摩擦力等特性 -->
+        <surface>
+          <friction>
+            <ode>
+              <!-- mu 和 mu2 是主摩擦系数和副摩擦系数。1.0 表示较大的摩擦力，防止机器人打滑 -->
+              <mu>1.0</mu>
+              <mu2>1.0</mu2>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+      
+      <!-- visual（视觉属性）：决定了我们在 Gazebo 界面里“看到”的样子，它不参与物理计算 -->
+      <visual name="ground_visual">
+        <geometry>
+          <!-- 视觉几何体通常与碰撞几何体保持一致，这里也是 4.2x4.2 的平面 -->
+          <plane>
+            <normal>0 0 1</normal>
+            <size>4.2 4.2</size>
+          </plane>
+        </geometry>
+        <material>
+          <!-- ambient (环境光) 和 diffuse (漫反射)：RGB + Alpha(透明度)。0.8 表现为浅灰色 -->
+          <ambient>0.8 0.8 0.8 1.0</ambient>
+          <diffuse>0.8 0.8 0.8 1.0</diffuse>
+          <!-- specular (高光)：设为 0.1 意味着地面稍微有一点点反光，但偏向哑光 -->
+          <specular>0.1 0.1 0.1 1.0</specular>
+          
+          <!-- pbr (Physically Based Rendering)：新版 Gazebo 特有的物理渲染材质 -->
+          <pbr>
+            <metal>
+              <!-- albedo_map 指定了地面的贴图路径。需要替换 YOUR_TEXTURE.png 为你的真实图片 -->
+              <!-- 提示：确保配置了 GZ_SIM_RESOURCE_PATH 环境变量指向模型所在目录 -->
+              <albedo_map>model://map_arena/materials/textures/map_texture.png</albedo_map>
+            </metal>
+          </pbr>
+        </material>
+      </visual>
+    </link>
+
+    <!-- ========================================== -->
+    <!-- 2. 四周墙壁 (Walls) 的定义                    -->
+    <!-- 墙壁厚度: 0.05m, 高度: 0.30m               -->
+    <!-- 场馆总尺寸 4.2m x 4.2m，所以墙壁放在 ±2.1m 处 -->
+    <!-- ========================================== -->
+    
+    <!-- 北墙 (Y轴正方向) -->
+    <link name="wall_north">
+      <!-- pose: x=0, y=2.1 (场馆北边缘), z=0.15 (墙高0.3，中心点在0.15高度才能贴合地面) -->
+      <pose>0 2.1 0.15 0 0 0</pose>
+      <collision name="col">
+        <geometry>
+          <!-- box 尺寸: 长(x)4.2, 宽/厚度(y)0.05, 高(z)0.30 -->
+          <box>
+            <size>4.2 0.05 0.30</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="vis">
+        <geometry>
+          <box>
+            <size>4.2 0.05 0.30</size>
+          </box>
+        </geometry>
+        <!-- 墙壁不使用贴图，仅使用纯色材质 -->
+        <material>
+          <ambient>0.8 0.8 0.8 1.0</ambient>
+          <diffuse>0.8 0.8 0.8 1.0</diffuse>
+          <specular>0.2 0.2 0.2 1.0</specular>
+        </material>
+      </visual>
+    </link>
+
+    <!-- 南墙 (Y轴负方向) -->
+    <link name="wall_south">
+      <!-- y=-2.1，与北墙对称 -->
+      <pose>0 -2.1 0.15 0 0 0</pose>
+      <collision name="col">
+        <geometry>
+          <box>
+            <size>4.2 0.05 0.30</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="vis">
+        <geometry>
+          <box>
+            <size>4.2 0.05 0.30</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.8 0.8 0.8 1.0</ambient>
+          <diffuse>0.8 0.8 0.8 1.0</diffuse>
+          <specular>0.2 0.2 0.2 1.0</specular>
+        </material>
+      </visual>
+    </link>
+
+    <!-- 东墙 (X轴正方向) -->
+    <link name="wall_east">
+      <!-- x=2.1, y=0 -->
+      <pose>2.1 0 0.15 0 0 0</pose>
+      <collision name="col">
+        <geometry>
+          <!-- 注意东/西墙的尺寸：长(x)成了厚度 0.05，宽(y)成了长度 4.2 -->
+          <box>
+            <size>0.05 4.2 0.30</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="vis">
+        <geometry>
+          <box>
+            <size>0.05 4.2 0.30</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.8 0.8 0.8 1.0</ambient>
+          <diffuse>0.8 0.8 0.8 1.0</diffuse>
+          <specular>0.2 0.2 0.2 1.0</specular>
+        </material>
+      </visual>
+    </link>
+
+    <!-- 西墙 (X轴负方向) -->
+    <link name="wall_west">
+      <!-- x=-2.1, y=0，与东墙对称 -->
+      <pose>-2.1 0 0.15 0 0 0</pose>
+      <collision name="col">
+        <geometry>
+          <box>
+            <size>0.05 4.2 0.30</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="vis">
+        <geometry>
+          <box>
+            <size>0.05 4.2 0.30</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.8 0.8 0.8 1.0</ambient>
+          <diffuse>0.8 0.8 0.8 1.0</diffuse>
+          <specular>0.2 0.2 0.2 1.0</specular>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>

@@ -1,0 +1,352 @@
+<?xml version="1.0"?>
+<!-- 
+  =============================================================================
+  【小白导读】什么是 URDF 和 Xacro？
+  URDF 是 ROS 里用来描述机器人长什么样的格式（XML语言）。
+  Xacro 是 URDF 的“升级版”，它允许我们定义变量（比如长度=1米）、数学运算、
+  以及“宏”（类似编程里的函数，可以批量生成轮子），让代码更简洁。
+  =============================================================================
+-->
+<robot name="robotcar" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ==================== 1. 基本参数设置 ==================== -->
+  <!-- 下面这些就像是编程里的“全局变量”。把尺寸写在这里，以后想改车的大小，只改这里就行，不用去下面一行行找。 -->
+  
+
+  <!-- 车体（底盘）的外壳尺寸：长、宽、高 -->
+  <xacro:property name="bbox_length" default="0.320"/> <!-- 32厘米 -->
+  <xacro:property name="bbox_width"  default="0.270"/>
+  <xacro:property name="bbox_height" default="0.180"/>
+  <xacro:property name="ground_clearance" default="0.018"/> <!-- 底盘距离地面的高度（离地间隙） -->
+
+  <!-- 轮子尺寸 -->
+  <xacro:property name="wheel_diameter" default="0.075"/> <!-- 轮子直径 -->
+  <xacro:property name="wheel_width" default="0.032"/> <!-- 轮子厚度/宽度 -->
+  <xacro:property name="wheel_body_clearance" default="0.001"/> <!-- 轮子和车体之间的缝隙，防止卡住 -->
+  <xacro:property name="front_wheel_clearance" default="0.025"/> <!-- 前轮距离车头的边距 -->
+  <xacro:property name="rear_wheel_clearance" default="0"/> <!-- 后轮距离车尾的边距 -->
+
+  <!-- 激光雷达 (LiDAR) 尺寸，通常是个圆柱体 -->
+  <xacro:property name="lidar_cyl_height" default="0.04"/>
+  <xacro:property name="lidar_diameter" default="0.035"/>
+  <xacro:property name="lidar_top_clearance" default="0.002"/>
+
+  <!-- RGB 摄像头尺寸，通常是个小长方体 -->
+  <xacro:property name="camera_length" default="0.025"/>
+  <xacro:property name="camera_width" default="0.09"/>
+  <xacro:property name="camera_depth" default="0.025"/>
+  <xacro:property name="camera_offset_from_front" default="0.008"/> <!-- 摄像头往后退一点，不要突出车头太多 -->
+
+  <!-- 机器人的质量（重量），单位是千克(kg)。这在 Gazebo 物理仿真中非常重要，太轻会飘，太重推不动 -->
+  <xacro:property name="car_mass" default="5.0"/> <!-- 整车 5kg -->
+  <xacro:property name="wheel_mass" default="0.25"/> <!-- 每个轮子 0.25kg -->
+  <xacro:property name="camera_mass" default="0.001"/>
+  <xacro:property name="lidar_mass" default="0.001"/>
+
+  <!-- ==================== 2. 派生参数（让电脑自动算） ==================== -->
+  <!-- 比如轮子半径 = 直径除以2。以后只要改了上面的直径，这里的半径会自动更新。 -->
+  <xacro:property name="wheel_radius" value="${wheel_diameter/2.0}"/>
+  <xacro:property name="lidar_cyl_radius" value="${lidar_diameter/2.0}"/>
+
+  <xacro:property name="lidar_height" value="${bbox_height - lidar_top_clearance - lidar_cyl_height/2.0}"/>
+  <xacro:property name="body_length" value="${bbox_length - camera_offset_from_front - camera_length}"/>
+  <xacro:property name="body_width"  value="${bbox_width - 2*wheel_width - 2*wheel_body_clearance}"/>
+  <xacro:property name="body_height" value="${lidar_height - lidar_cyl_height/2.0 - ground_clearance}"/>
+
+  <xacro:property name="wheel_separation" value="${body_width + wheel_width + 2*wheel_body_clearance}"/> <!-- 左右轮间距 -->
+  <xacro:property name="half_bbox_length" value="${bbox_length/2.0}"/>
+  <xacro:property name="front_axle_x" value="${half_bbox_length - wheel_radius - front_wheel_clearance}"/>
+  <xacro:property name="rear_axle_x" value="${-half_bbox_length + wheel_radius - rear_wheel_clearance}"/>
+  <xacro:property name="left_wheel_y" value="${body_width/2.0 + wheel_width/2.0 + wheel_body_clearance}"/>
+  <xacro:property name="right_wheel_y" value="${-left_wheel_y}"/>
+
+  <xacro:property name="rotation_center_x" value="${(front_axle_x + rear_axle_x)/2.0}"/>
+  <xacro:property name="x_shift" value="${-rotation_center_x}"/>
+
+  <xacro:property name="camera_height" value="${camera_depth/2.0 + 0.084}"/>
+  <xacro:property name="lidar_offset_from_front" value="${lidar_diameter/2 + 0.064}"/>
+  <xacro:property name="body_mass" value="${car_mass - wheel_mass*4 - camera_mass - lidar_mass}"/>
+
+  <!-- ==================== 3. 惯性计算宏 (Macro) ==================== -->
+  <!-- 
+    【小白导读】什么是惯性矩阵 (Inertia)？
+    在现实物理世界中，推一个箱子和滚一个球感觉是不一样的。
+    Gazebo 仿真器需要一套数学公式（张量）来知道物体在被推或者旋转时有多大阻力。
+    下面这三个宏（box_inertia, cylinder_inertia_y, cylinder_inertia_z）就是标准的物理学公式，
+    告诉仿真器长方体和圆柱体的惯性规律。不需要深究公式，直接用即可。
+  -->
+  <xacro:macro name="box_inertia" params="mass x y z">
+    <inertia ixx="${mass*(y*y + z*z)/12.0}" ixy="0.0" ixz="0.0" 
+             iyy="${mass*(x*x + z*z)/12.0}" iyz="0.0" 
+             izz="${mass*(x*x + y*y)/12.0}"/>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_inertia_y" params="mass r l">
+    <inertia ixx="${mass*(3*r*r + l*l)/12.0}" ixy="0.0" ixz="0.0"
+             iyy="${mass*r*r/2.0}" iyz="0.0"
+             izz="${mass*(3*r*r + l*l)/12.0}"/>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_inertia_z" params="mass r h">
+    <inertia ixx="${mass*(3*r*r + h*h)/12.0}" ixy="0.0" ixz="0.0"
+             iyy="${mass*(3*r*r + h*h)/12.0}" iyz="0.0"
+             izz="${mass*r*r/2.0}"/>
+  </xacro:macro>
+
+  <!-- ==================== 4. 机器人的身体部件 (Links & Joints) ==================== -->
+  <!-- 
+    【小白导读】Link 和 Joint
+    - Link (连杆)：机器人的实体部件。比如胳膊、轮子、底盘。
+    - Joint (关节)：连接两个 Link 的地方。比如肩膀（连接身体和胳膊的关节）、车轴（连接底盘和轮子的关节）。
+  -->
+
+  <!-- base_footprint 只是一个投影在地上的“影子”点，没有实体，为了方便导航软件计算机器人的中心位置 -->
+  <link name="base_footprint"/>
+
+  <!-- base_link 是机器人的真实车体（底盘） -->
+  <link name="base_link">
+    <!-- inertial: 描述重量和惯性 -->
+    <inertial>
+      <mass value="${body_mass}"/>
+      <origin xyz="0 0 ${ground_clearance + body_height/2.0}"/>
+      <xacro:box_inertia mass="${body_mass}" x="${body_length}" y="${body_width}" z="${body_height}"/>
+    </inertial>
+    <!-- visual: 描述我们眼睛（或者 Rviz 中）看到的形状和颜色 -->
+    <visual>
+      <origin xyz="${-(camera_offset_from_front + camera_length) / 2.0 + x_shift} 0 ${ground_clearance + body_height/2.0}" rpy="0 0 0"/>
+      <!-- geometry 里的 box 就是长方体 -->
+      <geometry>
+        <box size="${body_length} ${body_width} ${body_height}"/>
+      </geometry>
+      <material name="Grey">
+        <color rgba="0.6 0.6 0.6 1.0"/>
+      </material>
+    </visual>
+    <!-- collision: 描述物理碰撞的外壳。可以想象成包在车体外面的“防撞网”，碰到墙会停下 -->
+    <collision>
+      <origin xyz="${-(camera_offset_from_front + camera_length) / 2.0 + x_shift} 0 ${ground_clearance + body_height/2.0}" rpy="0 0 0"/>
+      <geometry>
+        <box size="${body_length} ${body_width} ${body_height}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- fixed 代表固定关节。把车体(base_link)死死钉在地上的影子(base_footprint)上，不让它们相对乱动 -->
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+  </joint>
+
+  <!-- 
+    ==================== 5. 车轮生成器 (Macro) ==================== 
+    因为四个轮子长得一模一样，只是安装位置不同。
+    所以我们写一个宏（就像做饼干的模具），然后用它“扣”出四个轮子。
+  -->
+  <xacro:macro name="drive_wheel" params="name x y">
+    <link name="${name}">
+      <!-- 轮子的重量和惯性 -->
+      <inertial>
+        <mass value="${wheel_mass}"/>
+        <xacro:cylinder_inertia_y mass="${wheel_mass}" r="${wheel_radius}" l="${wheel_width}"/>
+      </inertial>
+      <!-- 轮子的外观：是个圆柱体 (cylinder) -->
+      <visual>
+        <!-- rpy 代表 Roll, Pitch, Yaw(翻滚、俯仰、偏航)。把圆柱体转 90 度(pi/2)，它就竖起来像个轮子了 -->
+        <origin xyz="0 0 0" rpy="${pi/2.0} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+        <material name="Black">
+          <color rgba="0.1 0.1 0.1 1.0"/>
+        </material>
+      </visual>
+      <!-- 轮子的碰撞壳 -->
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi/2.0} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <!-- 这是专门写给 Gazebo 的物理摩擦力参数。mu 和 mu2 代表摩擦系数，决定了轮子会不会打滑。 -->
+    <gazebo reference="${name}">
+      <collision>
+        <surface>
+          <friction>
+            <ode>
+              <mu>1.0</mu>     <!-- 摩擦力很大，不容易打滑 -->
+              <mu2>1.0</mu2>
+              <slip1>0.05</slip1>
+              <slip2>0.05</slip2>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+    </gazebo>
+
+    <!-- continuous 代表旋转关节（像车轴一样可以无限转圈）。连接底盘(base_link)和轮子 -->
+    <joint name="${name}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}"/>
+      <origin xyz="${x + x_shift} ${y} ${wheel_radius}" rpy="0 0 0"/> <!-- 决定了轮子装在底盘的哪个坐标点 -->
+      <axis xyz="0 1 0"/> <!-- 轮子绕着 Y 轴旋转 -->
+      <dynamics damping="0.3" friction="0.0"/> <!-- damping 是阻尼，模拟车轴生锈/粘滞的感觉 -->
+    </joint>
+  </xacro:macro>
+
+  <!-- 使用上面做好的模具，生成四个轮子：前左、前右、后左、后右 -->
+  <xacro:drive_wheel name="wheel_fl" x="${front_axle_x}" y="${left_wheel_y}"/>
+  <xacro:drive_wheel name="wheel_fr" x="${front_axle_x}" y="${right_wheel_y}"/>
+  <xacro:drive_wheel name="wheel_rl" x="${rear_axle_x}" y="${left_wheel_y}"/>
+  <xacro:drive_wheel name="wheel_rr" x="${rear_axle_x}" y="${right_wheel_y}"/>
+
+  <!-- ==================== 6. 传感器部件 ==================== -->
+  
+  <!-- 摄像头 (Camera) -->
+  <link name="camera_link">
+    <inertial>
+      <mass value="${camera_mass}"/>
+      <xacro:box_inertia mass="${camera_mass}" x="${camera_length}" y="${camera_width}" z="${camera_depth}"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="${camera_length} ${camera_width} ${camera_depth}"/>
+      </geometry>
+      <material name="Blue">
+        <color rgba="0.2 0.4 0.8 1.0"/> <!-- 蓝色的摄像头 -->
+      </material>
+    </visual>
+  </link>
+  <!-- 摄像头死死固定在车体上 -->
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <origin xyz="${half_bbox_length - camera_offset_from_front - camera_length/2.0 + x_shift} 0 ${camera_height}" rpy="0 0 0"/>
+    <child link="camera_link"/>
+  </joint>
+
+  <!-- 激光雷达 (LiDAR) -->
+  <link name="lidar_link">
+    <inertial>
+      <mass value="${lidar_mass}"/>
+      <xacro:cylinder_inertia_z mass="${lidar_mass}" r="${lidar_cyl_radius}" h="${lidar_cyl_height}"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <cylinder radius="${lidar_cyl_radius}" length="${lidar_cyl_height}"/>
+      </geometry>
+      <material name="Red">
+        <color rgba="0.8 0.2 0.2 1.0"/> <!-- 红色的雷达 -->
+      </material>
+    </visual>
+  </link>
+  <!-- 雷达也固定在车顶 -->
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link"/>
+    <origin xyz="${half_bbox_length - lidar_offset_from_front + x_shift} 0 ${lidar_height}" rpy="0 0 0"/>
+    <child link="lidar_link"/>
+  </joint>
+
+  <!-- ==================== 7. Gazebo Harmonic 传感器功能与插件 ==================== -->
+  <!--
+    上面的代码只是给机器人做了个“假模型（空壳）”。
+    要在仿真软件里真能发激光、真能拍画面、真能受控制跑起来，需要下面这些插件 (Plugins)。
+  -->
+  
+  <!-- 激活激光雷达 -->
+  <gazebo reference="lidar_link">
+    <!-- sensor 标签告诉仿真器：这里有个虚拟传感器 -->
+    <sensor type="gpu_lidar" name="lidar_sensor">
+      <always_on>true</always_on>
+      <update_rate>10</update_rate> <!-- 一秒钟转10圈，发10次数据 -->
+      <visualize>true</visualize> <!-- 在 Gazebo 画面里画出一条条的红外线（方便你调试看效果） -->
+      <topic>/scan</topic> <!-- 发送到这个频道上，ROS 可以去收听 -->
+      <gz_frame_id>lidar_link</gz_frame_id> <!-- 告诉系统这个雷达在车上的具体坐标系 -->
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>720</samples> <!-- 扫一圈发射720根射线 -->
+            <resolution>1</resolution>
+            <min_angle>${-pi}</min_angle> <!-- 从 -180度 开始扫 -->
+            <max_angle>${pi}</max_angle>  <!-- 扫到正 180度（就是一整圈 360 度） -->
+          </horizontal>
+        </scan>
+        <range>
+          <min>0.06</min> <!-- 太近的东西（6厘米内）看不见 -->
+          <max>10.0</max> <!-- 最远能看到 10米外 -->
+          <resolution>0.01</resolution>
+        </range>
+      </ray>
+    </sensor>
+  </gazebo>
+
+  <!-- 激活 RGB 相机 -->
+  <gazebo reference="camera_link">
+    <sensor type="camera" name="rgb_camera">
+      <always_on>true</always_on>
+      <update_rate>15</update_rate> <!-- 一秒拍15张照片 (15帧) -->
+      <visualize>true</visualize>
+      <topic>/camera/image_raw</topic> <!-- 图像发到这个频道 -->
+      <gz_frame_id>camera_link</gz_frame_id>
+      <camera>
+        <camera_info_topic>/camera/camera_info</camera_info_topic>
+        <horizontal_fov>2.094</horizontal_fov> <!-- 视野广角，大概是 120 度 -->
+        <image>
+          <width>1280</width>  <!-- 画面宽度像素 -->
+          <height>1024</height> <!-- 画面高度像素 -->
+          <format>R8G8B8</format> <!-- 全彩画面 -->
+        </image>
+        <clip>
+          <near>0.1</near>
+          <far>10.0</far>
+        </clip>
+      </camera>
+    </sensor>
+  </gazebo>
+
+  <!-- 全局系统插件：负责让车动起来，并汇报位置 -->
+  <gazebo>
+    <!-- 联合状态发布器 (Joint State Publisher)
+         功能：由于车轮是在仿真器里由物理引擎驱动转动的。
+         这个插件负责偷偷“看”每个轮子转了多少度，然后上报给 ROS。
+         没有它，机器人的轮子在你的 RViz 界面里就不会跟着转。 -->
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>/joint_states</topic>
+      <joint_name>wheel_fl_joint</joint_name>
+      <joint_name>wheel_fr_joint</joint_name>
+      <joint_name>wheel_rl_joint</joint_name>
+      <joint_name>wheel_rr_joint</joint_name>
+    </plugin>
+
+    <!-- 差速驱动插件 (Diff Drive)
+         功能：也就是小车的“大脑和电机驱动板”。
+         你发一个“往前走，速度 0.5”的命令到 /cmd_vel，它就会把这个命令翻译成四个轮子要以多快的转速转。 -->
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <!-- 告诉它左边有哪些轮子 -->
+      <left_joint>wheel_fl_joint</left_joint>
+      <left_joint>wheel_rl_joint</left_joint>
+      <!-- 告诉它右边有哪些轮子 -->
+      <right_joint>wheel_fr_joint</right_joint>
+      <right_joint>wheel_rr_joint</right_joint>
+      <!-- 告诉它车身的几何参数，它才能算对差速转弯所需的数学公式 -->
+      <wheel_separation>${wheel_separation}</wheel_separation>
+      <wheel_radius>${wheel_radius}</wheel_radius>
+      
+      <!-- 电机的最大加速度限制，防止一起步车就飞了 -->
+      <max_linear_acceleration>2.0</max_linear_acceleration>
+      <max_angular_acceleration>3.0</max_angular_acceleration>
+      
+      <!-- 接收控制指令的话题 -->
+      <topic>/cmd_vel</topic>
+      <!-- 它向外界报告“车现在大概在哪儿”的话题（里程计） -->
+      <odom_topic>/odom</odom_topic>
+      <!-- TF坐标树，用来维护雷达、车体、世界原点之间的相对位置关系 -->
+      <tf_topic>/tf</tf_topic>
+      
+      <frame_id>odom</frame_id> <!-- 整个世界的原点叫 odom -->
+      <child_frame_id>base_footprint</child_frame_id> <!-- 坐标系连到车体下方的投影点上 -->
+      <odom_publish_frequency>30</odom_publish_frequency> <!-- 一秒更新 30 次位置 -->
+    </plugin>
+  </gazebo>
+
+</robot>

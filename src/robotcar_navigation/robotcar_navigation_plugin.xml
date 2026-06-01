@@ -1,0 +1,18 @@
+<library path="robotcar_navigation_rviz_plugins">
+  <class
+    name="robotcar_navigation/AddWaypoint"
+    type="robotcar_navigation::rviz_plugins::AddWaypointTool"
+    base_class_type="rviz_common::Tool">
+    <description>
+      Tool for adding waypoints on the ground plane in RViz2.
+    </description>
+  </class>
+  <class
+    name="robotcar_navigation/AddCharger"
+    type="robotcar_navigation::rviz_plugins::AddChargerTool"
+    base_class_type="rviz_common::Tool">
+    <description>
+      Tool for adding chargers on the ground plane in RViz2.
+    </description>
+  </class>
+</library>

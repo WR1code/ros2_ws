@@ -1,0 +1,6 @@
+ultralytics
+paddleocr
+paddlepaddle
+numpy
+Pillow
+opencv-python
